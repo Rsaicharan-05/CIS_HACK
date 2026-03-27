@@ -1,0 +1,25 @@
+packages:
+  "framer-motion": "Animations for page transitions and interactive elements"
+  "date-fns": "Date formatting and manipulation for booking calendar"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes without style conflicts"
+  "recharts": "Charts for the admin dashboard analytics"
+
+images:
+  - path: "artifacts/sports-booking/public/images/hero-sports.png"
+    description: "Dynamic abstract background with sports elements like a subtle running track pattern, glowing stadium lights, in vibrant green and deep navy blue colors, dramatic lighting."
+    aspect_ratio: "16:9"
+  - path: "artifacts/sports-booking/public/images/auth-bg.png"
+    description: "Dark moody abstract background with glowing neon green lines resembling a sports court or field layout."
+    aspect_ratio: "3:4"
+  - path: "artifacts/sports-booking/public/images/placeholder-facility.png"
+    description: "Modern minimalist illustration of a generic sports facility, bright and airy."
+    aspect_ratio: "16:9"
+  - path: "artifacts/sports-booking/public/images/logo.png"
+    description: "Minimalist bold geometric logo for a sports booking app, incorporating a shield and a dynamic swoosh in vibrant green and navy blue on a transparent background."
+    aspect_ratio: "1:1"
+
+notes:
+  - Using generated API hooks from @workspace/api-client-react.
+  - Intercepting global fetch in App.tsx to automatically append localStorage JWT token to all /api requests.
+  - Using React Query for data fetching and state management.
