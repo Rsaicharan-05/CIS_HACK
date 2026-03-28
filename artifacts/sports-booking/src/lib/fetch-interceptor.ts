@@ -1,4 +1,3 @@
-// Intercept all fetch requests to /api to inject the JWT token
 const originalFetch = window.fetch;
 
 window.fetch = async (...args) => {
@@ -6,13 +5,12 @@ window.fetch = async (...args) => {
 
   if (typeof resource === 'string' && resource.startsWith('/api')) {
     const token = localStorage.getItem('auth_token');
-    
+
     if (token) {
       config = config || {};
-      config.headers = {
-        ...config.headers,
-        'Authorization': `Bearer ${token}`
-      };
+      const existingHeaders = new Headers(config.headers as HeadersInit | undefined);
+      existingHeaders.set('Authorization', `Bearer ${token}`);
+      config = { ...config, headers: existingHeaders };
     }
   }
 
