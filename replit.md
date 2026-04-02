@@ -1,8 +1,11 @@
-# College Sports Facility Booking & Tournament Tracker
+# Monorepo: Sports Booking + Intelligent Website Change Detection
 
 ## Overview
 
-Full-stack web application for managing college sports facilities, bookings, and tournaments.
+This monorepo hosts two full-stack web applications sharing a single Express API backend and PostgreSQL database.
+
+1. **College Sports Facility Booking & Tournament Tracker** — Manage sports facilities, bookings (with admin approval), and tournaments with auto-generated fixtures.
+2. **Intelligent Website Change Detection System (WCD)** — Monitor websites for content changes, detect diffs, classify them (minor/major), send email alerts via Nodemailer, and view version history.
 
 ## Stack
 
@@ -10,20 +13,34 @@ Full-stack web application for managing college sports facilities, bookings, and
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui (artifacts/sports-booking)
+- **Frontend (Sports Booking)**: React + Vite + Tailwind CSS + shadcn/ui (artifacts/sports-booking) at `/`
+- **Frontend (WCD)**: React + Vite + Tailwind CSS + shadcn/ui (artifacts/wcd-app) at `/wcd/`
 - **Backend**: Express 5 API server (artifacts/api-server)
 - **Database**: PostgreSQL + Drizzle ORM (lib/db)
-- **Authentication**: JWT (bcryptjs + jsonwebtoken)
+- **Authentication (Sports)**: JWT (bcryptjs + jsonwebtoken)
 - **API codegen**: Orval (from OpenAPI spec in lib/api-spec/openapi.yaml)
+- **WCD dependencies**: nodemailer, diff, node-cron, axios
 - **Build**: esbuild (backend), Vite (frontend)
+
+## WCD Features
+
+- Add/edit/delete tracked website URLs
+- Auto scheduler (every minute checks which sites need scanning per their interval)
+- HTML diff using `diff` library — line-by-line comparison
+- Change classification: minor (<20 lines, no keywords) vs major (20+ lines or keywords like price, launch, breaking)
+- Email alerts via Nodemailer SMTP for major changes
+- Full version history with snapshot timeline
+- Diff viewer with colored line highlights (green=added, red=removed)
+- Dashboard with stats: active sites, total snapshots, major changes today, recent activity
 
 ## Structure
 
 ```text
 artifacts-monorepo/
 ├── artifacts/
-│   ├── api-server/         # Express API server with all routes
-│   └── sports-booking/     # React + Vite frontend
+│   ├── api-server/         # Express API server with all routes (sports + WCD)
+│   ├── sports-booking/     # React + Vite frontend (College Sports Booking)
+│   └── wcd-app/            # React + Vite frontend (Website Change Detection)
 ├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks

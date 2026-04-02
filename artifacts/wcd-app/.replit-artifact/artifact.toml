@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/wcd/"
+title = "Intelligent Website Change Detection System"
+version = "1.0.0"
+id = "artifacts/wcd-app"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/wcd/" ]
+localPort = 18901
+
+[services.development]
+run = "pnpm --filter @workspace/wcd-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/wcd-app", "run", "build" ]
+publicDir = "artifacts/wcd-app/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18901"
+BASE_PATH = "/wcd/"

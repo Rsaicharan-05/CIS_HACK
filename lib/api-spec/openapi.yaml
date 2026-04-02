@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Api
   version: 0.1.0
-  description: College Sports Facility Booking and Tournament Tracker API
+  description: Intelligent Website Change Detection System + College Sports Facility Booking API
 servers:
   - url: /api
     description: Base API path
@@ -10,7 +10,7 @@ tags:
   - name: health
     description: Health operations
   - name: auth
-    description: Authentication operations
+    description: Authentication (sports booking)
   - name: facilities
     description: Sports facility management
   - name: bookings
@@ -23,6 +23,12 @@ tags:
     description: Match fixtures
   - name: users
     description: User management
+  - name: sites
+    description: Tracked website sites
+  - name: snapshots
+    description: Website snapshots and diffs
+  - name: settings
+    description: App settings (email config)
 paths:
   /healthz:
     get:
@@ -37,6 +43,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  # ─── SPORTS BOOKING (preserved) ────────────────────────────────────────────
   /auth/register:
     post:
       operationId: registerUser
@@ -363,12 +370,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Booking"
-        "403":
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /bookings/{id}/reject:
     patch:
@@ -390,12 +391,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Booking"
-        "403":
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /tournaments:
     get:
@@ -430,12 +425,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Tournament"
-        "403":
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /tournaments/{id}:
     get:
@@ -455,12 +444,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Tournament"
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /tournaments/{id}/join:
     post:
@@ -488,18 +471,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
-        "409":
-          description: Already joined
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /tournaments/{id}/generate-fixtures:
     post:
       operationId: generateFixtures
       tags: [tournaments]
-      summary: Generate match fixtures for a tournament (admin only)
+      summary: Generate match fixtures (admin only)
       security:
         - bearerAuth: []
       parameters:
@@ -517,12 +494,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Fixture"
-        "403":
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /tournaments/{id}/leaderboard:
     get:
@@ -592,18 +563,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Fixture"
-        "403":
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /teams:
     get:
       operationId: getTeams
       tags: [teams]
-      summary: List teams (user sees own teams)
+      summary: List teams
       security:
         - bearerAuth: []
       responses:
@@ -679,6 +644,224 @@ paths:
               schema:
                 $ref: "#/components/schemas/User"
 
+  # ─── WCD: SITES ────────────────────────────────────────────────────────────
+  /wcd/sites:
+    get:
+      operationId: getWcdSites
+      tags: [sites]
+      summary: List all tracked websites
+      responses:
+        "200":
+          description: List of sites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WcdSite"
+    post:
+      operationId: createWcdSite
+      tags: [sites]
+      summary: Add a website to track
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWcdSiteInput"
+      responses:
+        "201":
+          description: Site created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdSite"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /wcd/sites/{id}:
+    get:
+      operationId: getWcdSite
+      tags: [sites]
+      summary: Get a tracked site by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Site
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdSite"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateWcdSite
+      tags: [sites]
+      summary: Update a tracked site
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWcdSiteInput"
+      responses:
+        "200":
+          description: Site updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdSite"
+    delete:
+      operationId: deleteWcdSite
+      tags: [sites]
+      summary: Delete a tracked site
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /wcd/sites/{id}/check:
+    post:
+      operationId: checkWcdSiteNow
+      tags: [sites]
+      summary: Manually trigger a check for a site
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Check result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdCheckResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /wcd/sites/{id}/snapshots:
+    get:
+      operationId: getWcdSnapshots
+      tags: [snapshots]
+      summary: Get version history for a site
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of snapshots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WcdSnapshot"
+
+  /wcd/snapshots/{snapshotId}/diff:
+    get:
+      operationId: getWcdSnapshotDiff
+      tags: [snapshots]
+      summary: Get diff between a snapshot and the previous one
+      parameters:
+        - name: snapshotId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Diff result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdDiffResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /wcd/dashboard:
+    get:
+      operationId: getWcdDashboard
+      tags: [sites]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdDashboardSummary"
+
+  /wcd/settings:
+    get:
+      operationId: getWcdSettings
+      tags: [settings]
+      summary: Get current email alert settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdSettings"
+    put:
+      operationId: updateWcdSettings
+      tags: [settings]
+      summary: Update email alert settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWcdSettingsInput"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WcdSettings"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -692,25 +875,23 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
     ErrorResponse:
       type: object
       properties:
         error:
           type: string
-      required:
-        - error
+      required: [error]
 
     SuccessResponse:
       type: object
       properties:
         message:
           type: string
-      required:
-        - message
+      required: [message]
 
+    # ─── Sports Booking Schemas ───────────────────────────────────────────────
     RegisterInput:
       type: object
       properties:
@@ -720,10 +901,7 @@ components:
           type: string
         password:
           type: string
-      required:
-        - name
-        - email
-        - password
+      required: [name, email, password]
 
     LoginInput:
       type: object
@@ -732,9 +910,7 @@ components:
           type: string
         password:
           type: string
-      required:
-        - email
-        - password
+      required: [email, password]
 
     AuthResponse:
       type: object
@@ -743,9 +919,7 @@ components:
           type: string
         user:
           $ref: "#/components/schemas/User"
-      required:
-        - token
-        - user
+      required: [token, user]
 
     User:
       type: object
@@ -761,12 +935,7 @@ components:
           enum: [user, admin]
         createdAt:
           type: string
-      required:
-        - id
-        - name
-        - email
-        - role
-        - createdAt
+      required: [id, name, email, role, createdAt]
 
     UpdateRoleInput:
       type: object
@@ -774,8 +943,7 @@ components:
         role:
           type: string
           enum: [user, admin]
-      required:
-        - role
+      required: [role]
 
     Facility:
       type: object
@@ -800,16 +968,7 @@ components:
           type: boolean
         createdAt:
           type: string
-      required:
-        - id
-        - name
-        - type
-        - description
-        - location
-        - capacity
-        - pricePerHour
-        - isActive
-        - createdAt
+      required: [id, name, type, description, location, capacity, pricePerHour, isActive, createdAt]
 
     CreateFacilityInput:
       type: object
@@ -830,13 +989,7 @@ components:
           type: ["string", "null"]
         isActive:
           type: boolean
-      required:
-        - name
-        - type
-        - description
-        - location
-        - capacity
-        - pricePerHour
+      required: [name, type, description, location, capacity, pricePerHour]
 
     SlotAvailability:
       type: object
@@ -847,10 +1000,7 @@ components:
           type: string
         isBooked:
           type: boolean
-      required:
-        - startTime
-        - endTime
-        - isBooked
+      required: [startTime, endTime, isBooked]
 
     Booking:
       type: object
@@ -880,15 +1030,7 @@ components:
           type: ["string", "null"]
         createdAt:
           type: string
-      required:
-        - id
-        - userId
-        - facilityId
-        - date
-        - startTime
-        - endTime
-        - status
-        - createdAt
+      required: [id, userId, facilityId, date, startTime, endTime, status, createdAt]
 
     CreateBookingInput:
       type: object
@@ -903,11 +1045,7 @@ components:
           type: string
         purpose:
           type: ["string", "null"]
-      required:
-        - facilityId
-        - date
-        - startTime
-        - endTime
+      required: [facilityId, date, startTime, endTime]
 
     Tournament:
       type: object
@@ -935,17 +1073,7 @@ components:
           type: integer
         createdAt:
           type: string
-      required:
-        - id
-        - name
-        - sport
-        - description
-        - startDate
-        - endDate
-        - maxTeams
-        - status
-        - teamCount
-        - createdAt
+      required: [id, name, sport, description, startDate, endDate, maxTeams, status, teamCount, createdAt]
 
     CreateTournamentInput:
       type: object
@@ -964,21 +1092,14 @@ components:
           type: integer
         facilityId:
           type: ["integer", "null"]
-      required:
-        - name
-        - sport
-        - description
-        - startDate
-        - endDate
-        - maxTeams
+      required: [name, sport, description, startDate, endDate, maxTeams]
 
     JoinTournamentInput:
       type: object
       properties:
         teamId:
           type: integer
-      required:
-        - teamId
+      required: [teamId]
 
     Team:
       type: object
@@ -997,13 +1118,7 @@ components:
           type: integer
         createdAt:
           type: string
-      required:
-        - id
-        - name
-        - sport
-        - captainId
-        - memberCount
-        - createdAt
+      required: [id, name, sport, captainId, memberCount, createdAt]
 
     CreateTeamInput:
       type: object
@@ -1012,9 +1127,7 @@ components:
           type: string
         sport:
           type: string
-      required:
-        - name
-        - sport
+      required: [name, sport]
 
     Fixture:
       type: object
@@ -1046,14 +1159,7 @@ components:
           enum: [scheduled, ongoing, completed]
         createdAt:
           type: string
-      required:
-        - id
-        - tournamentId
-        - homeTeamId
-        - awayTeamId
-        - round
-        - status
-        - createdAt
+      required: [id, tournamentId, homeTeamId, awayTeamId, round, status, createdAt]
 
     UpdateFixtureResultInput:
       type: object
@@ -1062,9 +1168,7 @@ components:
           type: integer
         awayScore:
           type: integer
-      required:
-        - homeScore
-        - awayScore
+      required: [homeScore, awayScore]
 
     LeaderboardEntry:
       type: object
@@ -1087,13 +1191,214 @@ components:
           type: integer
         points:
           type: integer
-      required:
-        - teamId
-        - teamName
-        - played
-        - won
-        - lost
-        - drawn
-        - goalsFor
-        - goalsAgainst
-        - points
+      required: [teamId, teamName, played, won, lost, drawn, goalsFor, goalsAgainst, points]
+
+    # ─── WCD Schemas ──────────────────────────────────────────────────────────
+    WcdSite:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+        name:
+          type: string
+        checkIntervalMinutes:
+          type: integer
+        alertEmail:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        lastCheckedAt:
+          type: ["string", "null"]
+        lastChangeAt:
+          type: ["string", "null"]
+        lastChangeType:
+          type: ["string", "null"]
+          enum: [minor, major, null]
+        snapshotCount:
+          type: integer
+        status:
+          type: string
+          enum: [unchanged, changed_minor, changed_major, error, pending]
+        createdAt:
+          type: string
+      required: [id, url, name, checkIntervalMinutes, isActive, snapshotCount, status, createdAt]
+
+    CreateWcdSiteInput:
+      type: object
+      properties:
+        url:
+          type: string
+        name:
+          type: string
+        checkIntervalMinutes:
+          type: integer
+        alertEmail:
+          type: ["string", "null"]
+      required: [url, name]
+
+    UpdateWcdSiteInput:
+      type: object
+      properties:
+        name:
+          type: string
+        checkIntervalMinutes:
+          type: integer
+        alertEmail:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    WcdSnapshot:
+      type: object
+      properties:
+        id:
+          type: integer
+        siteId:
+          type: integer
+        contentHash:
+          type: string
+        changeType:
+          type: ["string", "null"]
+          enum: [minor, major, null]
+        addedLines:
+          type: integer
+        removedLines:
+          type: integer
+        checkedAt:
+          type: string
+        hasError:
+          type: boolean
+        errorMessage:
+          type: ["string", "null"]
+      required: [id, siteId, contentHash, addedLines, removedLines, checkedAt, hasError]
+
+    WcdDiffResult:
+      type: object
+      properties:
+        snapshotId:
+          type: integer
+        siteId:
+          type: integer
+        siteName:
+          type: string
+        siteUrl:
+          type: string
+        checkedAt:
+          type: string
+        changeType:
+          type: ["string", "null"]
+        addedLines:
+          type: integer
+        removedLines:
+          type: integer
+        diffHunks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WcdDiffHunk"
+      required: [snapshotId, siteId, siteName, siteUrl, checkedAt, addedLines, removedLines, diffHunks]
+
+    WcdDiffHunk:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [added, removed, unchanged]
+        content:
+          type: string
+      required: [type, content]
+
+    WcdCheckResult:
+      type: object
+      properties:
+        siteId:
+          type: integer
+        snapshotId:
+          type: ["integer", "null"]
+        changed:
+          type: boolean
+        changeType:
+          type: ["string", "null"]
+        addedLines:
+          type: integer
+        removedLines:
+          type: integer
+        emailSent:
+          type: boolean
+        error:
+          type: ["string", "null"]
+      required: [siteId, changed, addedLines, removedLines, emailSent]
+
+    WcdDashboardSummary:
+      type: object
+      properties:
+        totalSites:
+          type: integer
+        activeSites:
+          type: integer
+        sitesWithChanges:
+          type: integer
+        sitesWithErrors:
+          type: integer
+        totalSnapshots:
+          type: integer
+        majorChangesToday:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/WcdActivityItem"
+      required: [totalSites, activeSites, sitesWithChanges, sitesWithErrors, totalSnapshots, majorChangesToday, recentActivity]
+
+    WcdActivityItem:
+      type: object
+      properties:
+        siteId:
+          type: integer
+        siteName:
+          type: string
+        siteUrl:
+          type: string
+        snapshotId:
+          type: integer
+        changeType:
+          type: ["string", "null"]
+        checkedAt:
+          type: string
+        addedLines:
+          type: integer
+        removedLines:
+          type: integer
+      required: [siteId, siteName, siteUrl, snapshotId, checkedAt, addedLines, removedLines]
+
+    WcdSettings:
+      type: object
+      properties:
+        smtpHost:
+          type: string
+        smtpPort:
+          type: integer
+        smtpUser:
+          type: string
+        smtpFrom:
+          type: string
+        alertsEnabled:
+          type: boolean
+      required: [smtpHost, smtpPort, smtpUser, smtpFrom, alertsEnabled]
+
+    UpdateWcdSettingsInput:
+      type: object
+      properties:
+        smtpHost:
+          type: string
+        smtpPort:
+          type: integer
+        smtpUser:
+          type: string
+        smtpPassword:
+          type: string
+        smtpFrom:
+          type: string
+        alertsEnabled:
+          type: boolean
