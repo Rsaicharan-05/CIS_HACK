@@ -1,21 +1,64 @@
-import { useGetWcdDashboard } from "@workspace/api-client-react";
+import { useGetWcdDashboard, useCreateWcdSite, getGetWcdSitesQueryKey, getGetWcdDashboardQueryKey } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { 
-  Activity, 
-  AlertCircle, 
-  ArrowRight, 
-  CheckCircle2, 
-  Clock, 
-  Globe, 
-  Layers, 
-  ActivitySquare
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import {
+  Activity,
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Globe,
+  Layers,
+  ActivitySquare,
+  Plus,
+  Link2,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: summary, isLoading, error } = useGetWcdDashboard();
+
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const createSite = useCreateWcdSite({
+    mutation: {
+      onSuccess: (site) => {
+        queryClient.invalidateQueries({ queryKey: getGetWcdSitesQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetWcdDashboardQueryKey() });
+        toast({ title: "Target added", description: `Now monitoring ${site.name}` });
+        setUrl("");
+        setName("");
+        setAdding(false);
+      },
+      onError: () => {
+        toast({ title: "Failed to add", description: "Check the URL is valid and reachable", variant: "destructive" });
+      },
+    },
+  });
+
+  const handleAddUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!url.trim()) return;
+    let displayName = name.trim();
+    if (!displayName) {
+      try {
+        displayName = new URL(url).hostname;
+      } catch {
+        displayName = url;
+      }
+    }
+    createSite.mutate({ data: { url: url.trim(), name: displayName, checkIntervalMinutes: 5 } });
+  };
 
   if (isLoading) {
     return (
@@ -24,13 +67,12 @@ export default function Dashboard() {
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-5 w-96" />
         </div>
-        
+        <Skeleton className="h-20 w-full rounded-xl" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map(i => (
             <Skeleton key={i} className="h-32 w-full rounded-lg" />
           ))}
         </div>
-
         <div className="space-y-4">
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-[400px] w-full rounded-lg" />
@@ -47,7 +89,7 @@ export default function Dashboard() {
         </div>
         <h2 className="text-2xl font-bold tracking-tight">System Offline</h2>
         <p className="text-muted-foreground max-w-md">
-          Unable to establish connection to monitoring systems. 
+          Unable to establish connection to monitoring systems.
           Please check your network and try again.
         </p>
       </div>
@@ -61,10 +103,43 @@ export default function Dashboard() {
         <p className="text-muted-foreground">Overview of your monitored web assets.</p>
       </div>
 
+      {/* ── Quick-add URL bar ── */}
+      <div className="bg-card border border-primary/30 rounded-xl p-5 shadow-lg">
+        <p className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+          <Link2 className="w-4 h-4 text-primary" />
+          Add a URL to monitor
+        </p>
+        <form onSubmit={handleAddUrl} className="flex flex-col sm:flex-row gap-3">
+          <div className="flex-1 relative">
+            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              type="url"
+              placeholder="https://example.com"
+              value={url}
+              onChange={e => setUrl(e.target.value)}
+              required
+              className="pl-9 font-mono"
+            />
+          </div>
+          <Input
+            type="text"
+            placeholder="Name (optional)"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            className="sm:w-48"
+          />
+          <Button type="submit" className="gap-2 shrink-0" disabled={createSite.isPending || !url.trim()}>
+            <Plus className="w-4 h-4" />
+            {createSite.isPending ? "Adding..." : "Track It"}
+          </Button>
+        </form>
+      </div>
+
+      {/* ── Stats row ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          title="Active Targets" 
-          value={summary.activeSites} 
+        <StatCard
+          title="Active Targets"
+          value={summary.activeSites}
           total={summary.totalSites}
           icon={Globe}
           trend="Tracking"
@@ -72,27 +147,27 @@ export default function Dashboard() {
           bg="bg-primary/10"
           border="border-primary/20"
         />
-        <StatCard 
-          title="Recent Detections" 
-          value={summary.sitesWithChanges} 
+        <StatCard
+          title="Recent Detections"
+          value={summary.sitesWithChanges}
           icon={ActivitySquare}
           trend="Sites changed"
           color="text-secondary"
           bg="bg-secondary/10"
           border="border-secondary/20"
         />
-        <StatCard 
-          title="Total Snapshots" 
-          value={summary.totalSnapshots} 
+        <StatCard
+          title="Total Snapshots"
+          value={summary.totalSnapshots}
           icon={Layers}
           trend="Versions stored"
           color="text-accent-foreground"
           bg="bg-accent/50"
           border="border-accent"
         />
-        <StatCard 
-          title="System Errors" 
-          value={summary.sitesWithErrors} 
+        <StatCard
+          title="System Errors"
+          value={summary.sitesWithErrors}
           icon={AlertCircle}
           trend="Targets failing"
           color={summary.sitesWithErrors > 0 ? "text-destructive" : "text-green-500"}
@@ -101,6 +176,7 @@ export default function Dashboard() {
         />
       </div>
 
+      {/* ── Detection log + quick actions ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between">
@@ -109,7 +185,7 @@ export default function Dashboard() {
               {summary.majorChangesToday} major today
             </Badge>
           </div>
-          
+
           <div className="border border-border bg-card rounded-lg overflow-hidden shadow-sm">
             {summary.recentActivity.length === 0 ? (
               <div className="p-12 text-center flex flex-col items-center justify-center text-muted-foreground">
@@ -121,9 +197,7 @@ export default function Dashboard() {
                 {summary.recentActivity.map((activity) => (
                   <div key={`${activity.siteId}-${activity.snapshotId}`} className="p-4 hover:bg-muted/50 transition-colors flex items-center justify-between group">
                     <div className="flex items-start gap-4">
-                      <div className={`mt-1 w-2 h-2 rounded-full ${
-                        activity.changeType === 'major' ? 'bg-secondary animate-pulse' : 'bg-primary'
-                      }`} />
+                      <div className={`mt-1 w-2 h-2 rounded-full ${activity.changeType === 'major' ? 'bg-secondary animate-pulse' : 'bg-primary'}`} />
                       <div>
                         <Link href={`/sites/${activity.siteId}`} className="font-medium hover:text-primary transition-colors flex items-center gap-2">
                           {activity.siteName}
@@ -178,20 +252,20 @@ export default function Dashboard() {
   );
 }
 
-function StatCard({ 
-  title, 
-  value, 
+function StatCard({
+  title,
+  value,
   total,
-  icon: Icon, 
+  icon: Icon,
   trend,
   color,
   bg,
-  border
-}: { 
-  title: string; 
-  value: number | string; 
+  border,
+}: {
+  title: string;
+  value: number | string;
   total?: number;
-  icon: any; 
+  icon: React.ElementType;
   trend: string;
   color: string;
   bg: string;
@@ -199,7 +273,7 @@ function StatCard({
 }) {
   return (
     <div className={`p-6 rounded-xl border ${border} bg-card/50 backdrop-blur-sm relative overflow-hidden group`}>
-      <div className={`absolute -right-6 -top-6 w-24 h-24 rounded-full ${bg} blur-2xl group-hover:blur-xl transition-all duration-500`}></div>
+      <div className={`absolute -right-6 -top-6 w-24 h-24 rounded-full ${bg} blur-2xl group-hover:blur-xl transition-all duration-500`} />
       <div className="relative z-10">
         <div className="flex justify-between items-start mb-4">
           <p className="text-sm font-medium text-muted-foreground">{title}</p>
